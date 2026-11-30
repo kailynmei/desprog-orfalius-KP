@@ -148,32 +148,63 @@ Isso vale desde que o número caiba numa variável.
 
 Bonito na teoria, mas como montar esse número? Vamos descobrir com calma, começando com um alfabeto minúsculo: só as letras A (valor 1) e B (valor 2), e palavras de 3 letras. Primeira tentativa: o hash de uma palavra é a **soma** dos valores das suas letras. Por exemplo, `md ABA` vira $1 + 2 + 1 = 4$.
 
+Com esse hash, a busca fica assim:
+
+``` txt
+calcula a soma do padrão
+
+para cada posição i em que a janela cabe no texto (de 0 até n - m):
+    calcula a soma da janela
+    se a soma da janela é igual à soma do padrão:
+        anota que o padrão ocorre na posição i
+```
+
 
 ??? Checkpoint
 
-Ache uma palavra de 3 letras, diferente de `md ABA`, com o mesmo hash 4.
+Simule o pseudocódigo acima com o texto `md AABAB` e o padrão `md ABA`. Em quais posições ele anota uma ocorrência?
 
 ::: Gabarito
 
-`md AAB` ($1 + 1 + 2 = 4$) e `md BAA` ($2 + 1 + 1 = 4$) servem. Não há outras: para somar 4 com três letras, exatamente uma delas precisa ser B.
+A soma do padrão é $1 + 2 + 1 = 4$. As janelas são:
+
+| posição | 0 | 1 | 2 |
+|---------|---|---|---|
+| janela  | `md AAB` | `md ABA` | `md BAB` |
+| soma    | 4 | 4 | 5 |
+
+O pseudocódigo anota as posições **0 e 1**.
 
 :::
 
 ???
 
 
-Opa, isso é um problema. Se uma janela do texto tem hash 4, não dá para garantir que ela é `md ABA`: ela pode ser `md AAB` ou `md BAA`. Palavras diferentes com o mesmo número é o que chamamos de **colisão**, e ela estraga a ideia de comparar só os inteiros. Precisamos de um hash que não confunda palavras diferentes. Mas por que a soma falha?
+??? Checkpoint
+
+O pseudocódigo acertou as duas posições que anotou?
+
+::: Gabarito
+
+Errou na posição 0: `md AAB` não é `md ABA`, mas as duas somam 4. Então hash igual **não garante** palavra igual, e quem decide só pelo hash pode anotar ocorrências que não existem.
+
+:::
+
+???
+
+
+Palavras diferentes com o mesmo hash é o que chamamos de **colisão**, e ela estraga a ideia de comparar só os inteiros. Precisamos de um hash que não confunda palavras diferentes. Mas por que a soma falha?
 
 
 ??? Checkpoint
 
-O que a soma está ignorando? Como você faria a ordem das letras importar?
+Por que a soma não consegue diferenciar `md AAB` de `md ABA`?
 
 **Dica:** os números 415 e 154 têm os mesmos dígitos. O que faz deles números diferentes?
 
 ::: Gabarito
 
-A soma ignora a **posição** das letras. Para a ordem importar, cada posição precisa ter um peso diferente, como nos números decimais: em 415, o 4 vale 400, o 1 vale 10 e o 5 vale 5.
+As duas palavras têm as mesmas letras em ordem diferente, e a soma ignora a **posição** das letras. Para a ordem importar, cada posição precisa ter um peso diferente, como nos números decimais: em 415, o 4 vale 400, o 1 vale 10 e o 5 vale 5.
 
 :::
 
@@ -183,7 +214,20 @@ A soma ignora a **posição** das letras. Para a ordem importar, cada posição 
 
 $$\text{ABA} \rightarrow 1 \cdot 10^2 + 2 \cdot 10^1 + 1 \cdot 10^0 = 121$$
 
-Agora `md BAA` vira 211 e `md AAB` vira 112, três números diferentes para três palavras diferentes. Como todo valor de letra é menor que 10, isso vale sempre: cada número corresponde a **uma única** palavra de 3 letras. Dois textos têm o mesmo inteiro se e somente se são iguais, ou seja, comparar inteiros passa a ser tão confiável quanto comparar letra por letra.
+
+??? Checkpoint
+
+Troque a soma por esse número no pseudocódigo e simule de novo com o texto `md AABAB` e o padrão `md ABA`. Quais posições ele anota agora?
+
+::: Gabarito
+
+O padrão vale 121. As janelas valem 112 (`md AAB`), 121 (`md ABA`) e 212 (`md BAB`), então só a posição **1** é anotada. A colisão da posição 0 sumiu.
+
+:::
+
+???
+
+Como todo valor de letra é menor que 10, isso vale sempre: cada número corresponde a **uma única** palavra de 3 letras. Dois textos têm o mesmo inteiro se e somente se são iguais, ou seja, comparar inteiros passa a ser tão confiável quanto comparar letra por letra.
 
 Parece que resolvemos o problema, não é? Só que nosso alfabeto tem apenas duas letras. Com um alfabeto de 25 letras, já existem $25^3 = 15625$ palavras de 3 letras, e cada uma precisaria de um número só dela. Isso ainda é tranquilo. Mas e se o padrão tiver 25 letras?
 
@@ -192,7 +236,7 @@ Parece que resolvemos o problema, não é? Só que nosso alfabeto tem apenas dua
 
 Continuamos com o alfabeto de 25 letras, mas agora o padrão tem 25 letras, em vez de 3. Existem $25^{25}$ palavras diferentes assim, e cada uma precisa de um número só dela, então vamos precisar de números que chegam a pelo menos $25^{25}$.
 
-Em C, um `md long long` guarda no máximo cerca de $9 \cdot 10^{18}$, um número de 19 dígitos. Quantos dígitos tem, mais ou menos, o número $25^{25}$? Ele cabe em um `md long long`?
+Em C, um `md long long` guarda no máximo cerca de $9 \cdot 10^{18}$, um número de 19 dígitos. O número $25^{25}$ cabe em um `md long long`?
 
 **Dica:** $25^2 = 625$ já tem quase 3 dígitos, então a cada duas letras a mais o número ganha quase 3 dígitos. Quantas duplas de letras existem em 25 letras?
 
@@ -279,18 +323,25 @@ e o hash é **12**, igual ao do padrão.
 
 ???
 
-Mesmo hash! Será que achamos uma ocorrência?
+Mesmo hash, mas `md DBH` não é `md DAE`: é uma colisão de novo. Com a soma, dava para escapar da colisão trocando de hash. Agora não dá, porque há mais palavras do que restos. Se o pseudocódigo usar esse resto como hash, ele vai anotar a posição 5 por engano.
 
 
 ??? Checkpoint
 
-A janela `md DBH` tem o mesmo hash do padrão `md DAE`. Isso significa que `md DBH` é uma ocorrência do padrão? Como você descobriria com certeza?
+Como você mudaria o pseudocódigo para que ele nunca anote uma posição errada, como a 5?
 
 ::: Gabarito
 
-Não significa. As letras são diferentes, então `md DBH` é uma colisão. Para ter certeza, é preciso comparar **letra por letra**, direto nos caracteres, sem converter nada em número.
+Quando o resto da janela for igual ao do padrão, em vez de anotar direto, comparamos a janela com o padrão **letra por letra**, nos próprios caracteres, e só anotamos se todas casarem:
 
-Agora há duas coisas diferentes que fazem o hash de uma janela bater com o do padrão: ela ser **de verdade** o padrão ou ser uma colisão (um **alarme falso**).
+``` txt
+se o resto da janela é igual ao resto do padrão:
+    compara a janela com o padrão letra por letra
+    se todas as letras casaram:
+        anota que o padrão ocorre na posição i
+```
+
+Ou seja, há duas coisas diferentes que fazem o resto de uma janela bater com o do padrão: ela ser **de verdade** o padrão ou ser uma colisão (um **alarme falso**). A comparação letra por letra separa uma da outra.
 
 :::
 
@@ -307,18 +358,11 @@ Como o hash de `md CAD` (2) é diferente do hash do padrão (12), dá para desca
 
 Sim. Palavras iguais sempre dão o mesmo número e, portanto, o mesmo hash. Se os hashes são diferentes, as palavras com certeza são diferentes.
 
+**Resumindo:** hash diferente descarta a janela com certeza; hash igual só diz que ela *talvez* seja o padrão, e aí é preciso comparar letra por letra.
+
 :::
 
 ???
-
-
-!!! O que o hash garante e o que não garante
-
-Se dois hashes são **diferentes**, as palavras são com certeza diferentes. Dá para descartar a janela sem olhar nenhuma letra.
-
-Se dois hashes são **iguais**, as palavras talvez sejam iguais. Para ter certeza, é preciso comparar letra por letra.
-
-!!!
 
 Então estamos de volta à força bruta? Ainda podemos cair nela, mas só nas janelas em que o hash bate. Com um primo $q$ grande, colisões são raras, e na grande maioria das janelas uma comparação entre dois inteiros já basta para descartar. A comparação letra por letra fica reservada para as poucas janelas suspeitas: as ocorrências de verdade e uma ou outra colisão. (O nosso $q = 13$ é minúsculo, por isso as colisões aparecem logo.)
 
@@ -330,7 +374,7 @@ Falta um detalhe importante. Para usar o hash, precisamos do hash de **todas** a
 
 ??? Checkpoint
 
-Suponha que, para cada janela, a gente monte o número olhando as $m$ letras da janela e depois tire o resto por $q$. Qual seria o custo total para todas as janelas, em função de $n$ e $m$? Isso é melhor que a força bruta?
+Suponha que, para cada janela, a gente monte o número olhando as $m$ letras da janela e depois tire o resto por $q$. Qual seria o custo total para todas as janelas, em função de $n$ e $m$?
 
 **Dica:** quantas janelas existem e quanto custa montar o número de cada uma?
 
@@ -348,7 +392,21 @@ Suponha que, para cada janela, a gente monte o número olhando as $m$ letras da 
 
 ???
 
-Pense no que muda entre uma janela e a seguinte: só uma letra sai (a primeira) e uma letra entra (a última). As outras $m - 1$ letras continuam lá. Dá para aproveitar o número da janela atual para calcular o da próxima?
+??? Checkpoint
+
+Compare a janela da posição 0, `md CAD`, com a da posição 1, `md ADA`. O que mudou de uma para a outra?
+
+::: Gabarito
+
+O `md C` saiu pela esquerda e um `md A` entrou pela direita. O trecho `md AD` do meio continua lá, só que uma casa mais à esquerda.
+
+Em geral, de uma janela para a seguinte **uma letra sai e uma letra entra**, e as outras $m - 1$ letras continuam.
+
+:::
+
+???
+
+Se quase tudo continua igual, dá para aproveitar o número da janela atual para calcular o da próxima?
 
 
 ??? Checkpoint
@@ -412,29 +470,12 @@ que bate com o resto de 141. Ou seja, a conta pode dar negativa, e o resto de ve
 
 ???
 
-Funcionou, e agora você já sabe a armadilha do negativo. Para fechar a parte do hash, vamos chegar de fato a uma ocorrência: continuando a partir de `md ADA` (resto 11), a próxima janela é `md DAE`.
-
-
-??? Checkpoint
-
-Use a fórmula com restos para sair do resto da janela `md ADA` (11) e chegar no resto da janela `md DAE`. Quem sai é o `md A` (valor 1) e quem entra é o `md E` (valor 5). O resultado é igual ao resto do padrão?
-
-::: Gabarito
-
-Agora o resto atual é 11, quem sai vale 1 e quem entra vale 5:
-
-$$(11 - 1 \cdot 9) \cdot 10 + 5 = 25 \qquad\text{e}\qquad 25 \bmod 13 = 12$$
-
-O resto é 12, igual ao do padrão `md DAE`. Sem ter olhado a janela inteira, já sabemos que ela é suspeita.
-
-:::
-
-???
+Funcionou, e agora você já sabe a armadilha do negativo. Com isso, o hash de cada janela custa tempo constante e cabe numa variável.
 
 O algoritmo completo
 --------------------
 
-Agora temos todas as peças. O Rabin-Karp tem três partes:
+Agora temos todas as peças. O pseudocódigo que você foi consertando ao longo do caminho (trocar a soma pela base 10, tirar o resto, conferir letra por letra quando os restos batem e atualizar o resto com o rolling hash) é o Rabin-Karp. Ele tem três partes:
 
 * **preparar:** calcular o resto do padrão, o resto da primeira janela e o resto de $10^{m-1}$, uma única vez;
 
@@ -513,7 +554,16 @@ for (int k = 0; k < m; k++) {
 }
 ```
 
-Agora o **conferir**. Ele é o laço da força bruta, só que protegido por um `md if` que olha o hash antes:
+Agora o **conferir**. Dentro do laço das janelas, com `md i` sendo a posição em que a janela começa, ele só compara letra por letra quando os restos batem.
+
+
+??? Checkpoint
+
+Escreva o trecho do **conferir** em C. Reaproveite o que puder do código da força bruta.
+
+::: Gabarito
+
+É o laço de dentro da força bruta, protegido por um `md if` que olha os restos antes:
 
 ``` c
 if (hash_janela == hash_padrao) {
@@ -526,6 +576,10 @@ if (hash_janela == hash_padrao) {
     }
 }
 ```
+
+:::
+
+???
 
 Por fim, o **deslizar**. A fórmula você já deduziu, então agora é só passá-la para o C. O trecho abaixo está quase pronto:
 
@@ -661,16 +715,33 @@ $$(n - m) \cdot O(1) = O(n)$$
 
 ???
 
-Até aqui tudo é linear. Falta a parte de **conferir**, e ela é a única que muda de um caso para outro. Cada vez que uma janela passa pelo filtro do resto, o algoritmo compara letra por letra, o que custa até $O(m)$. Chame de $k$ o número de janelas **suspeitas**: as que passam pelo filtro, sejam elas ocorrências de verdade ou colisões. Então conferir custa $O(k \cdot m)$ no total, e somando as três partes temos
+Até aqui tudo é linear. Falta a parte de **conferir**, e ela é a única que muda de um caso para outro. Chame de $k$ o número de janelas **suspeitas**: as que passam pelo filtro do resto, sejam elas ocorrências de verdade ou colisões.
 
-$$O(n + m + k \cdot m)$$
+
+??? Checkpoint
+
+Somando preparar, deslizar e conferir, qual é o custo total do Rabin-Karp em função de $n$, $m$ e $k$?
+
+**Dica:** cada janela suspeita é conferida letra por letra.
+
+::: Gabarito
+
+Cada janela suspeita é comparada letra por letra, o que custa até $O(m)$. São $k$ janelas suspeitas, então conferir custa $O(k \cdot m)$. As janelas que não passam pelo filtro custam só a comparação de dois inteiros, que já está contada no deslizar.
+
+Somando preparar, deslizar e conferir:
+
+$$O(m) + O(n) + O(k \cdot m) = O(n + m + k \cdot m)$$
+
+:::
+
+???
 
 Tudo depende de $k$. Vamos reaproveitar o texto de 12 letras A, do pior caso da força bruta, aquele em que toda janela é `md AAA` ($n = 12$, $m = 3$, $q = 13$), e caçar os extremos, agora para o Rabin-Karp.
 
 
 ??? Checkpoint
 
-Toda janela do texto `md AAAAAAAAAAAA` é `md AAA`, que vale 111. Com o padrão `md AAB` (que vale 112), quantas janelas são suspeitas? Quantas comparações de letras o Rabin-Karp faz?
+Toda janela do texto `md AAAAAAAAAAAA` é `md AAA`, que vale 111. Com o padrão `md AAB` (que vale 112), quantas comparações de letras o Rabin-Karp faz?
 
 **Dica:** como todas as janelas são iguais, basta calcular o resto de uma delas e o resto do padrão.
 
@@ -693,7 +764,7 @@ Zero comparações, contra as 30 que a força bruta fazia nesse mesmo caso! Esse
 
 ??? Checkpoint
 
-No mesmo texto, que padrão de 3 letras faz **todas** as janelas serem suspeitas? Quantas comparações de letras o Rabin-Karp faz nesse caso?
+No mesmo texto, que padrão de 3 letras faz **todas** as janelas serem suspeitas?
 
 ::: Gabarito
 
