@@ -435,9 +435,9 @@ $$140 + 1 = 141$$
 
 ???
 
-Essa é a ideia do **rolling hash**, o hash que "rola" junto com a janela. Chamando de $h$ o número da janela atual, de $s$ o valor da letra que sai e de $e$ o valor da letra que entra, o número da próxima janela é
+Essa é a ideia do **rolling hash**, o hash que "rola" junto com a janela. Chamando de $h$ o número da janela atual, de $\text{saiu}$ o valor da letra que sai e de $\text{entrou}$ o valor da letra que entra, o número da próxima janela é
 
-$$(h - s \cdot 10^{m-1}) \cdot 10 + e$$
+$$(h - \text{saiu} \cdot 10^{m-1}) \cdot 10 + \text{entrou}$$
 
 e cada atualização custa tempo **constante**, não importa o tamanho do padrão. Foi isso que faltava para a ideia das impressões digitais valer a pena.
 
